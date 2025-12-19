@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+.container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 20em;
+    background-color: #E1E9C9;
+    flex-direction: column;
+    text-align: center;
+    font-family: "Inter", sans-serif;
+}
+
+.action {
+    border: 0px;
+    background-color: #EDA35A;
+    padding: 0.5em;
+    font-size: medium;
+    cursor: pointer;
+    border-radius: 0.5em;
+}
+
+.action:hover {
+    background-color: #ee8721;
+}

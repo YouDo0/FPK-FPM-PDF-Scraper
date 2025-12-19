@@ -1,0 +1,25 @@
+{
+    "manifest_version": 3,
+    "name": "Coretax Scraper FPK/FPM",
+    "version": "1.2",
+    "description": "Scrape coretax data suitable for FPK/FPM",
+    "permissions": ["scripting", "activeTab", "downloads"],
+    "action": {
+        "default_popup": "popup.html"
+    },
+    "content_scripts": [
+        {
+            "matches": ["<all_urls>"],
+            "js": ["content.js"]
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": ["xlsx.full.min.js"],
+            "matches": ["<all_urls>"]
+        }
+    ],
+    "background": {
+        "service_worker": "background.js"
+    }
+}
