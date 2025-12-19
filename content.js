@@ -18,14 +18,11 @@
                 const nomorFakturIdx = headers.indexOf("Nomor Faktur Pajak");
                 const statusFakturIdx = headers.indexOf("Status Faktur");
                 const masaPajakIdx = headers.indexOf("Masa Pajak");
-                const masaPajakPengkreditanIdx = headers.indexOf("Masa Pajak Pengkreditan");
 
                 if (nomorFakturIdx !== -1 && statusFakturIdx !== -1 && masaPajakIdx !== -1 && masaPajakPengkreditanIdx !== -1) {
                     let nomorFakturCount = 0;
                     let statusFakturCount = 0;
                     let masaPajakCount = 0;
-                    let masaPajakCountCredited = 0;
-                    let masaPajakPengkreditanCount = 0;
                     
                     rows.forEach(row => {
                         const cells = Array.from(row.querySelectorAll("td"));
@@ -38,17 +35,10 @@
                         if (cells[masaPajakIdx] && cells[masaPajakIdx].innerText.trim() !== "") {
                             masaPajakCount++;
                         }
-                        if (cells[masaPajakIdx] && cells[masaPajakIdx].innerText.trim() === "CREDITED") {
-                            masaPajakCountCredited++;
-                        }
-                        if (
-                            cells[masaPajakPengkreditanIdx] && cells[masaPajakPengkreditanIdx].innerText.trim() !== "" && cells[statusFakturIdx].innerText.trim() === "CREDITED") {
-                            masaPajakPengkreditanCount++;
-                        }
                     });
 
                     // cek apakah count "Nomor Faktur Pajak" sama dengan count "Status Faktur" dan > 0
-                    if (nomorFakturCount > 0 && nomorFakturCount === statusFakturCount && nomorFakturCount === masaPajakCount && masaPajakCountCredited === masaPajakPengkreditanCount) {
+                    if (nomorFakturCount > 0 && nomorFakturCount === statusFakturCount && nomorFakturCount === masaPajakCount) {
                         console.log("data exported!")
                         // kalau sudah valid, langsung scrape & return
                         let data = rows.map(row =>
