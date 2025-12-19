@@ -24,6 +24,7 @@
                     let nomorFakturCount = 0;
                     let statusFakturCount = 0;
                     let masaPajakCount = 0;
+                    let masaPajakCountCredited = 0;
                     let masaPajakPengkreditanCount = 0;
                     
                     rows.forEach(row => {
@@ -37,14 +38,17 @@
                         if (cells[masaPajakIdx] && cells[masaPajakIdx].innerText.trim() !== "") {
                             masaPajakCount++;
                         }
+                        if (cells[masaPajakIdx] && cells[masaPajakIdx].innerText.trim() === "CREDITED") {
+                            masaPajakCountCredited++;
+                        }
                         if (
-                            cells[masaPajakPengkreditanIdx] && cells[masaPajakPengkreditanIdx].innerText.trim() !== "" && cells[statusFakturIdx].innerText.trim() !== "CREDITED") {
+                            cells[masaPajakPengkreditanIdx] && cells[masaPajakPengkreditanIdx].innerText.trim() !== "" && cells[statusFakturIdx].innerText.trim() === "CREDITED") {
                             masaPajakPengkreditanCount++;
                         }
                     });
 
                     // cek apakah count "Nomor Faktur Pajak" sama dengan count "Status Faktur" dan > 0
-                    if (nomorFakturCount > 0 && nomorFakturCount === statusFakturCount && nomorFakturCount === masaPajakCount && nomorFakturCount === masaPajakPengkreditanCount) {
+                    if (nomorFakturCount > 0 && nomorFakturCount === statusFakturCount && nomorFakturCount === masaPajakCount && masaPajakCountCredited === masaPajakPengkreditanCount) {
                         console.log("data exported!")
                         // kalau sudah valid, langsung scrape & return
                         let data = rows.map(row =>
