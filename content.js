@@ -134,7 +134,14 @@
         while (!stop && !cancelled) {
             // Check for cancellation
             if (cancelled) {
-                sendStatus("Scraping cancelled");
+                sendStatus("Exporting collected data...");
+                chrome.runtime.sendMessage({
+                    type: "EXPORT_EXCEL",
+                    data: allData,
+                    totalRows: allData.length - (page > 1 ? page - 1 : 0),
+                    totalPages: page,
+                    cancelled: true
+                });
                 chrome.runtime.sendMessage({
                     type: "SCRAPER_COMPLETE",
                     cancelled: true
@@ -153,7 +160,14 @@
 
             // Check for cancellation after page load
             if (cancelled) {
-                sendStatus("Scraping cancelled");
+                sendStatus("Exporting collected data...");
+                chrome.runtime.sendMessage({
+                    type: "EXPORT_EXCEL",
+                    data: allData,
+                    totalRows: allData.length - (page > 1 ? page - 1 : 0),
+                    totalPages: page,
+                    cancelled: true
+                });
                 chrome.runtime.sendMessage({
                     type: "SCRAPER_COMPLETE",
                     cancelled: true
@@ -181,7 +195,14 @@
 
             // Check for cancellation before clicking next
             if (cancelled) {
-                sendStatus("Scraping cancelled");
+                sendStatus("Exporting collected data...");
+                chrome.runtime.sendMessage({
+                    type: "EXPORT_EXCEL",
+                    data: allData,
+                    totalRows: allData.length - (page > 1 ? page - 1 : 0),
+                    totalPages: page,
+                    cancelled: true
+                });
                 chrome.runtime.sendMessage({
                     type: "SCRAPER_COMPLETE",
                     cancelled: true
@@ -204,7 +225,14 @@
         }
     } catch (error) {
         if (error.message === "Scraping cancelled by user") {
-            sendStatus("Scraping cancelled by user");
+            sendStatus("Exporting collected data...");
+            chrome.runtime.sendMessage({
+                type: "EXPORT_EXCEL",
+                data: allData,
+                totalRows: allData.length - (page > 1 ? page - 1 : 0),
+                totalPages: page,
+                cancelled: true
+            });
             chrome.runtime.sendMessage({
                 type: "SCRAPER_COMPLETE",
                 cancelled: true
