@@ -1,13 +1,43 @@
 (async () => {
+    // Get settings from window (set by popup.js)
+    const settings = window.SCRAPER_SETTINGS || {
+        loadingMode: 'auto',
+        waitTime: 3000
+    };
+
+    // Global flag for cancellation
+    let cancelled = false;
+
+    // Listen for cancellation message
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message.type === "CANCEL_SCRAPING") {
+            cancelled = true;
+            sendResponse({ status: "Cancellation received" });
+        }
+    });
+
+    // Send status update to popup
+    const sendStatus = (message) => {
+        chrome.runtime.sendMessage({
+            type: "SCRAPER_STATUS",
+            status: message
+        });
+    };
+
     const scrapeTable = async () => {
-        const timeout = 10000; // maks 10 detik
+        const timeout = settings.waitTime;
         const interval = 300;  // cek setiap 300 ms
         let elapsed = 0;
 
         let headers = [];
         let rows = [];
 
-        while (elapsed < timeout) {
+        while (elapsed < timeout && !cancelled) {
+            // Check for cancellation
+            if (cancelled) {
+                throw new Error("Scraping cancelled by user");
+            }
+
             // fokus ke tbody saja, bukan semua tr
             rows = Array.from(document.querySelectorAll("table tbody tr"));
 
@@ -19,11 +49,11 @@
                 const statusFakturIdx = headers.indexOf("Status Faktur");
                 const masaPajakIdx = headers.indexOf("Masa Pajak");
 
-                if (nomorFakturIdx !== -1 && statusFakturIdx !== -1 && masaPajakIdx !== -1 && masaPajakPengkreditanIdx !== -1) {
+                if (nomorFakturIdx !== -1 && statusFakturIdx !== -1 && masaPajakIdx !== -1) {
                     let nomorFakturCount = 0;
                     let statusFakturCount = 0;
                     let masaPajakCount = 0;
-                    
+
                     rows.forEach(row => {
                         const cells = Array.from(row.querySelectorAll("td"));
                         if (cells[nomorFakturIdx] && cells[nomorFakturIdx].innerText.trim() !== "") {
@@ -38,7 +68,7 @@
                     });
 
                     // cek apakah count "Nomor Faktur Pajak" sama dengan count "Status Faktur" dan > 0
-                    if (nomorFakturCount > 0 && nomorFakturCount === statusFakturCount && nomorFakturCount === masaPajakCount) {
+                    if (nomorFakturCount > 0 && nomorFakturCount === statusFakturCount && nomorFakturCount === masaPajakCount && settings.loadingMode === 'auto') {
                         console.log("data exported!")
                         // kalau sudah valid, langsung scrape & return
                         let data = rows.map(row =>
@@ -98,27 +128,93 @@
     let stop = false;
     let page = 1;
 
-    while (!stop) {
-        const loaded = await waitForPageLoad(30000);
-        if (!loaded) {
-            stop = true;
-            break;
+    try {
+        sendStatus("Initializing scraper...");
+
+        while (!stop && !cancelled) {
+            // Check for cancellation
+            if (cancelled) {
+                sendStatus("Scraping cancelled");
+                chrome.runtime.sendMessage({
+                    type: "SCRAPER_COMPLETE",
+                    cancelled: true
+                });
+                return;
+            }
+
+            sendStatus(`Scraping page ${page}...`);
+
+            const loaded = await waitForPageLoad(30000);
+            if (!loaded) {
+                sendStatus("Page load timeout, stopping...");
+                stop = true;
+                break;
+            }
+
+            // Check for cancellation after page load
+            if (cancelled) {
+                sendStatus("Scraping cancelled");
+                chrome.runtime.sendMessage({
+                    type: "SCRAPER_COMPLETE",
+                    cancelled: true
+                });
+                return;
+            }
+
+            const tableData = await scrapeTable();
+
+            // Remove header row from subsequent pages (except first page)
+            if (page > 1 && tableData.length > 0) {
+                tableData.shift(); // Remove header row
+            }
+
+            allData.push(...tableData);
+            sendStatus(`Collected ${allData.length - (page > 1 ? page - 1 : 0)} rows from ${page} page(s)`);
+
+            const nextBtn = findNextButton();
+
+            if (!nextBtn || nextBtn.disabled) {
+                sendStatus("Last page reached");
+                stop = true;
+                break;
+            }
+
+            // Check for cancellation before clicking next
+            if (cancelled) {
+                sendStatus("Scraping cancelled");
+                chrome.runtime.sendMessage({
+                    type: "SCRAPER_COMPLETE",
+                    cancelled: true
+                });
+                return;
+            }
+
+            nextBtn.click();
+            page += 1;
         }
 
-        const tableData = await scrapeTable();
-
-        allData.push(...tableData);
-
-        const nextBtn = findNextButton();
-
-        if (!nextBtn || nextBtn.disabled) {
-            stop = true;
-            break;
+        if (!cancelled) {
+            sendStatus("Exporting data...");
+            chrome.runtime.sendMessage({
+                type: "EXPORT_EXCEL",
+                data: allData,
+                totalRows: allData.length - (page > 1 ? page - 1 : 0),
+                totalPages: page
+            });
         }
-
-        nextBtn.click();
-        page += 1;
+    } catch (error) {
+        if (error.message === "Scraping cancelled by user") {
+            sendStatus("Scraping cancelled by user");
+            chrome.runtime.sendMessage({
+                type: "SCRAPER_COMPLETE",
+                cancelled: true
+            });
+        } else {
+            sendStatus(`Error: ${error.message}`);
+            chrome.runtime.sendMessage({
+                type: "SCRAPER_ERROR",
+                error: error.message
+            });
+        }
     }
-    
-    chrome.runtime.sendMessage({ type: "EXPORT_EXCEL", data: allData });
 })();

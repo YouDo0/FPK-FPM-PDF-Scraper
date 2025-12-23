@@ -1,25 +1,258 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+/* CSS Variables - Color Palette */
+:root {
+    /* Primary Colors */
+    --primary-green: #4CAF50;
+    --primary-green-hover: #45a049;
+    --primary-red: #f44336;
+    --primary-red-hover: #da190b;
+    --primary-blue: #2196F3;
+    --primary-blue-hover: #1976D2;
 
-.container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-width: 20em;
-    background-color: #E1E9C9;
-    flex-direction: column;
+    /* Status Colors */
+    --success-bg: #d4edda;
+    --success-text: #155724;
+    --error-bg: #f8d7da;
+    --error-text: #721c24;
+    --info-bg: #cce7ff;
+    --info-text: #004085;
+
+    /* Text Colors */
+    --text-primary: #333333;
+    --text-secondary: #666666;
+    --text-muted: #888888;
+
+    /* Background Colors */
+    --bg-primary: #ffffff;
+    --bg-secondary: #f8f9fa;
+    --bg-input: #ffffff;
+
+    /* Border Colors */
+    --border-light: #e0e0e0;
+    --border-default: #dddddd;
+
+    /* Disabled State */
+    --disabled-bg: #cccccc;
+}
+
+/* Base Styles */
+body {
+    width: 350px;
+    min-height: 400px;
+    font-family: Arial, sans-serif;
+    padding: 15px;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Header Section */
+.header {
     text-align: center;
-    font-family: "Inter", sans-serif;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-default);
 }
 
-.action {
-    border: 0px;
-    background-color: #EDA35A;
-    padding: 0.5em;
-    font-size: medium;
+.header h3 {
+    margin: 0 0 5px 0;
+    font-size: 16px;
+    font-weight: normal;
+    color: var(--text-primary);
+}
+
+.header p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Main Section */
+.main-section {
+    margin-bottom: 20px;
+}
+
+/* Configuration Group */
+.config-group {
+    background-color: var(--bg-secondary);
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border-light);
+}
+
+.config-group h4 {
+    font-size: 14px;
+    color: var(--text-primary);
+    margin: 0 0 10px 0;
+}
+
+/* Radio Labels */
+.radio-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     cursor: pointer;
-    border-radius: 0.5em;
+    font-size: 14px;
+    color: var(--text-primary);
+    padding: 5px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+    margin-bottom: 5px;
 }
 
-.action:hover {
-    background-color: #ee8721;
+.radio-label:last-child {
+    margin-bottom: 10px;
+}
+
+.radio-label:hover {
+    background-color: var(--border-light);
+}
+
+.radio-label input[type="radio"] {
+    margin: 0;
+    cursor: pointer;
+}
+
+/* Input Group */
+.interval-input-group {
+    margin-top: 10px;
+}
+
+.interval-input-group label {
+    display: block;
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 500;
+    margin-bottom: 5px;
+}
+
+.interval-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border-default);
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+    background-color: var(--bg-input);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: Arial, sans-serif;
+}
+
+.interval-input:focus {
+    outline: none;
+    border-color: var(--primary-green);
+    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+}
+
+/* Help Text */
+.help-text {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 5px;
+    font-style: italic;
+}
+
+/* Control Buttons */
+.control-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.control-buttons button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 0.2s;
+    color: white;
+}
+
+/* Start Button */
+.start-btn {
+    background-color: var(--primary-green);
+}
+
+.start-btn:hover:not(:disabled) {
+    background-color: var(--primary-green-hover);
+}
+
+/* Stop Button */
+.stop-btn {
+    background-color: var(--primary-red);
+}
+
+.stop-btn:hover:not(:disabled) {
+    background-color: var(--primary-red-hover);
+}
+
+/* Button States */
+button:disabled {
+    background-color: var(--disabled-bg);
+    cursor: not-allowed;
+}
+
+button:disabled:hover {
+    background-color: var(--disabled-bg);
+}
+
+/* Status Section */
+.status-section {
+    margin-bottom: 20px;
+}
+
+.status {
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    display: none;
+}
+
+.status.recording {
+    background-color: var(--info-bg);
+    color: var(--info-text);
+    display: block;
+}
+
+.status.success {
+    background-color: var(--success-bg);
+    color: var(--success-text);
+    display: block;
+}
+
+.status.error {
+    background-color: var(--error-bg);
+    color: var(--error-text);
+    display: block;
+}
+
+/* Recording Indicator */
+.recording-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background-color: var(--primary-red);
+    border-radius: 50%;
+    margin-right: 8px;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.3;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+/* Hidden Class */
+.hidden {
+    display: none;
 }

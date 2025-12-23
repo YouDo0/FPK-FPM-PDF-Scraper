@@ -1,9 +1,142 @@
+// Handle radio button changes
+document.querySelectorAll('input[name="loadingMode"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const manualWaitGroup = document.getElementById('manualWaitGroup');
+        if (this.value === 'manual') {
+            manualWaitGroup.style.display = 'block';
+        } else {
+            manualWaitGroup.style.display = 'none';
+        }
+    });
+});
+
+// Store current scraping state
+let isScraping = false;
+
+// Update UI based on scraping state
+function updateUI(scrapingInProgress) {
+    isScraping = scrapingInProgress;
+    const scrapeBtn = document.getElementById("scrape");
+    const cancelBtn = document.getElementById("cancel");
+    const statusDiv = document.getElementById("status");
+    const configGroup = document.querySelector(".config-group");
+    const radioLabels = document.querySelectorAll(".radio-label");
+
+    if (scrapingInProgress) {
+        scrapeBtn.style.display = "none";
+        cancelBtn.style.display = "inline-block";
+        statusDiv.style.display = "block";
+        statusDiv.classList.add("recording");
+        // Disable settings
+        configGroup.style.opacity = "0.5";
+        configGroup.style.pointerEvents = "none";
+        radioLabels.forEach(label => {
+            label.style.pointerEvents = "none";
+        });
+    } else {
+        scrapeBtn.style.display = "inline-block";
+        cancelBtn.style.display = "none";
+        statusDiv.style.display = "none";
+        statusDiv.classList.remove("recording", "success", "error");
+        // Enable settings
+        configGroup.style.opacity = "1";
+        configGroup.style.pointerEvents = "auto";
+        radioLabels.forEach(label => {
+            label.style.pointerEvents = "auto";
+        });
+    }
+}
+
+// Update status message with optional type
+function updateStatus(message, type = "recording") {
+    const statusDiv = document.getElementById("status");
+    statusDiv.className = "status " + type;
+    statusDiv.innerHTML = message;
+}
+
 document.getElementById("scrape").addEventListener("click", async () => {
     let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+    // Get user settings
+    const loadingMode = document.querySelector('input[name="loadingMode"]:checked').value;
+    const waitTime = document.getElementById('waitTime').value;
+
+    // Update UI to show scraping in progress
+    updateUI(true);
+    updateStatus('<span class="recording-indicator"></span>Starting scraper...');
+
+    // Initialize export listener
     chrome.runtime.sendMessage({ type: "INIT_EXPORT_LISTENER" });
 
+    // Execute content script with settings
     chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ["content.js"]
+        func: (loadingMode, waitTime) => {
+            // Store settings in window for content script to access
+            window.SCRAPER_SETTINGS = {
+                loadingMode: loadingMode,
+                waitTime: parseInt(waitTime)
+            };
+        },
+        args: [loadingMode, waitTime]
+    }, () => {
+        // Then load the content script
+        chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ["content.js"]
+        });
     });
+});
+
+// Cancel button handler
+document.getElementById("cancel").addEventListener("click", async () => {
+    if (!isScraping) return;
+
+    updateStatus('<span class="recording-indicator"></span>Cancelling...');
+
+    let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+    // Send cancel message to content script
+    chrome.tabs.sendMessage(tab.id, { type: "CANCEL_SCRAPING" }, (response) => {
+        // Reset UI after cancellation
+        setTimeout(() => {
+            updateUI(false);
+            updateStatus("");
+        }, 1000);
+    });
+});
+
+// Listen for status updates from content script
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === "SCRAPER_STATUS") {
+        updateStatus('<span class="recording-indicator"></span>' + message.status, "recording");
+    } else if (message.type === "SCRAPER_COMPLETE") {
+        updateStatus("Export completed successfully!", "success");
+        setTimeout(() => {
+            updateUI(false);
+            updateStatus("");
+        }, 3000);
+    } else if (message.type === "SCRAPER_ERROR") {
+        updateStatus("Error: " + message.error, "error");
+        setTimeout(() => {
+            updateUI(false);
+            updateStatus("");
+        }, 5000);
+    }
+});
+
+// Listen for tab updates to reset UI if tab is closed/navigated
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (isScraping && changeInfo.url) {
+        updateUI(false);
+        updateStatus("");
+    }
+});
+
+// Listen for tab removal
+chrome.tabs.onRemoved.addListener((tabId) => {
+    if (isScraping) {
+        updateUI(false);
+        updateStatus("");
+    }
 });
