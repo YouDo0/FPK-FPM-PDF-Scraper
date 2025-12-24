@@ -3,7 +3,7 @@
     "name": "Coretax Scraper FPK/FPM",
     "version": "1.2",
     "description": "Scrape coretax data suitable for FPK/FPM",
-    "permissions": ["scripting", "activeTab", "downloads"],
+    "permissions": ["scripting", "activeTab", "downloads", "storage"],
     "action": {
         "default_popup": "popup.html"
     },

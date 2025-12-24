@@ -13,9 +13,41 @@ document.querySelectorAll('input[name="loadingMode"]').forEach(radio => {
 // Store current scraping state
 let isScraping = false;
 
+// Check if scraping is in progress when popup opens
+async function checkScrapingState() {
+    const result = await chrome.storage.local.get(["isScraping"]);
+    if (result.isScraping === true) {
+        isScraping = true;  // Set local variable immediately
+        const scrapeBtn = document.getElementById("scrape");
+        const cancelBtn = document.getElementById("cancel");
+        const statusDiv = document.getElementById("status");
+        const configGroup = document.querySelector(".config-group");
+        const radioLabels = document.querySelectorAll(".radio-label");
+
+        // Show cancel button immediately
+        scrapeBtn.style.display = "none";
+        cancelBtn.style.display = "inline-block";
+        statusDiv.style.display = "block";
+        statusDiv.classList.add("recording");
+        configGroup.style.opacity = "0.5";
+        configGroup.style.pointerEvents = "none";
+        radioLabels.forEach(label => {
+            label.style.pointerEvents = "none";
+        });
+
+        updateStatus('<span class="recording-indicator"></span>Scraping in progress...');
+    }
+}
+
+// Call check on popup load
+checkScrapingState();
+
 // Update UI based on scraping state
-function updateUI(scrapingInProgress) {
+async function updateUI(scrapingInProgress) {
     isScraping = scrapingInProgress;
+    // Store state in chrome.storage for popup persistence
+    await chrome.storage.local.set({ isScraping: scrapingInProgress });
+
     const scrapeBtn = document.getElementById("scrape");
     const cancelBtn = document.getElementById("cancel");
     const statusDiv = document.getElementById("status");
@@ -125,18 +157,5 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 });
 
-// Listen for tab updates to reset UI if tab is closed/navigated
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    if (isScraping && changeInfo.url) {
-        updateUI(false);
-        updateStatus("");
-    }
-});
-
-// Listen for tab removal
-chrome.tabs.onRemoved.addListener((tabId) => {
-    if (isScraping) {
-        updateUI(false);
-        updateStatus("");
-    }
-});
+// Note: Tab update/remove listeners removed to prevent multiple listener issues
+// and to allow proper state restoration when popup is reopened during scraping
