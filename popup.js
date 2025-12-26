@@ -116,6 +116,9 @@ document.getElementById("scrape").addEventListener("click", async () => {
         chrome.scripting.executeScript({
             target: { tabId: tab.id },
             files: ["content.js"]
+        }, () => {
+            // Send start message after content script is loaded
+            chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPING" });
         });
     });
 });

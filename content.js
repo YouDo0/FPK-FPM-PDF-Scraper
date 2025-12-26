@@ -1,4 +1,16 @@
-(async () => {
+// Listen for start scraping message
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === "START_SCRAPING") {
+        startScraping();
+        sendResponse({ status: "Scraping started" });
+    } else if (message.type === "CANCEL_SCRAPING") {
+        window.CANCELLED = true;
+        sendResponse({ status: "Cancellation received" });
+    }
+    return true;
+});
+
+async function startScraping() {
     // Get settings from window (set by popup.js)
     const settings = window.SCRAPER_SETTINGS || {
         loadingMode: 'auto',
@@ -6,15 +18,7 @@
     };
 
     // Global flag for cancellation
-    let cancelled = false;
-
-    // Listen for cancellation message
-    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message.type === "CANCEL_SCRAPING") {
-            cancelled = true;
-            sendResponse({ status: "Cancellation received" });
-        }
-    });
+    window.CANCELLED = false;
 
     // Send status update to popup
     const sendStatus = (message) => {
@@ -32,9 +36,9 @@
         let headers = [];
         let rows = [];
 
-        while (elapsed < timeout && !cancelled) {
+        while (elapsed < timeout && !window.CANCELLED) {
             // Check for cancellation
-            if (cancelled) {
+            if (window.CANCELLED) {
                 throw new Error("Scraping cancelled by user");
             }
 
@@ -131,9 +135,9 @@
     try {
         sendStatus("Initializing scraper...");
 
-        while (!stop && !cancelled) {
+        while (!stop && !window.CANCELLED) {
             // Check for cancellation
-            if (cancelled) {
+            if (window.CANCELLED) {
                 sendStatus("Exporting collected data...");
                 chrome.runtime.sendMessage({
                     type: "EXPORT_EXCEL",
@@ -159,7 +163,7 @@
             }
 
             // Check for cancellation after page load
-            if (cancelled) {
+            if (window.CANCELLED) {
                 sendStatus("Exporting collected data...");
                 chrome.runtime.sendMessage({
                     type: "EXPORT_EXCEL",
@@ -194,7 +198,7 @@
             }
 
             // Check for cancellation before clicking next
-            if (cancelled) {
+            if (window.CANCELLED) {
                 sendStatus("Exporting collected data...");
                 chrome.runtime.sendMessage({
                     type: "EXPORT_EXCEL",
@@ -214,7 +218,7 @@
             page += 1;
         }
 
-        if (!cancelled) {
+        if (!window.CANCELLED) {
             sendStatus("Exporting data...");
             chrome.runtime.sendMessage({
                 type: "EXPORT_EXCEL",
@@ -245,4 +249,4 @@
             });
         }
     }
-})();
+}
