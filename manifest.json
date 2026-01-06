@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
-    "name": "Coretax Scraper FPK/FPM",
-    "version": "1.2",
-    "description": "Scrape coretax data suitable for FPK/FPM",
+    "name": "Coretax PDF Downloader FPK/FPM",
+    "version": "1.3",
+    "description": "Download FPK/FPM PDF files from Coretax",
     "permissions": ["scripting", "activeTab", "downloads", "storage"],
     "action": {
         "default_popup": "popup.html"
@@ -11,12 +11,6 @@
         {
             "matches": ["<all_urls>"],
             "js": ["content.js"]
-        }
-    ],
-    "web_accessible_resources": [
-        {
-            "resources": ["xlsx.full.min.js"],
-            "matches": ["<all_urls>"]
         }
     ],
     "background": {

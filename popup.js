@@ -35,14 +35,14 @@ async function checkScrapingState() {
             label.style.pointerEvents = "none";
         });
 
-        updateStatus('<span class="recording-indicator"></span>Scraping in progress...');
+        updateStatus('<span class="recording-indicator"></span>Downloading in progress...');
     }
 }
 
 // Call check on popup load
 checkScrapingState();
 
-// Update UI based on scraping state
+// Update UI based on downloading state
 async function updateUI(scrapingInProgress) {
     isScraping = scrapingInProgress;
     // Store state in chrome.storage for popup persistence
@@ -92,25 +92,24 @@ document.getElementById("scrape").addEventListener("click", async () => {
     // Get user settings
     const loadingMode = document.querySelector('input[name="loadingMode"]:checked').value;
     const waitTime = document.getElementById('waitTime').value;
+    const buttonDelay = document.getElementById('buttonDelay').value;
 
-    // Update UI to show scraping in progress
+    // Update UI to show downloading in progress
     updateUI(true);
-    updateStatus('<span class="recording-indicator"></span>Starting scraper...');
-
-    // Initialize export listener
-    chrome.runtime.sendMessage({ type: "INIT_EXPORT_LISTENER" });
+    updateStatus('<span class="recording-indicator"></span>Starting downloader...');
 
     // Execute content script with settings
     chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        func: (loadingMode, waitTime) => {
+        func: (loadingMode, waitTime, buttonDelay) => {
             // Store settings in window for content script to access
             window.SCRAPER_SETTINGS = {
                 loadingMode: loadingMode,
-                waitTime: parseInt(waitTime)
+                waitTime: parseInt(waitTime),
+                buttonDelay: parseInt(buttonDelay)
             };
         },
-        args: [loadingMode, waitTime]
+        args: [loadingMode, waitTime, buttonDelay]
     }, () => {
         // Then load the content script
         chrome.scripting.executeScript({
