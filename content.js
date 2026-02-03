@@ -114,7 +114,12 @@ async function startDownloading() {
 
                 const button = downloadButtons[i];
                 sendStatus(`Downloading file ${totalDownloaded + i + 1} from page ${page}...`);
-                button.click();
+
+                // Simulate human-like click interaction
+                button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
+                await new Promise(resolve => setTimeout(resolve, 50 + Math.random() * 50));
+                button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
+                button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
 
                 // Remove button from DOM to prevent re-clicking on next page
                 button.remove();
@@ -144,7 +149,11 @@ async function startDownloading() {
                 return;
             }
 
-            nextBtn.click();
+            // Simulate human-like click for next button
+            nextBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
+            await new Promise(resolve => setTimeout(resolve, 50 + Math.random() * 50));
+            nextBtn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
+            nextBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
             page += 1;
         }
 
