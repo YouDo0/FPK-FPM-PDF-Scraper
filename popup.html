@@ -12,7 +12,23 @@
 
     <div class="main-section">
         <div class="config-group">
-            <h4>Loading Mode</h4>
+            <h4>Start Page Mode</h4>
+            <label class="radio-label">
+                <input type="radio" name="startPageMode" value="current" checked>
+                <span>Start from Current Page</span>
+            </label>
+            <label class="radio-label">
+                <input type="radio" name="startPageMode" value="specific">
+                <span>Start from Specific Page</span>
+            </label>
+
+            <div class="interval-input-group" id="specificPageGroup" style="display: none;">
+                <label for="startPageNumber">Page Number:</label>
+                <input type="number" id="startPageNumber" class="interval-input" value="1" min="1" max="10000">
+                <span class="help-text">Start from page number (1-10000)</span>
+            </div>
+
+            <h4 style="margin-top: 15px;">Loading Mode</h4>
             <label class="radio-label">
                 <input type="radio" name="loadingMode" value="auto" checked>
                 <span>Auto Loading (Default)</span>

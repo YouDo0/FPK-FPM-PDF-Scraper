@@ -1,4 +1,15 @@
 // Handle radio button changes
+document.querySelectorAll('input[name="startPageMode"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const specificPageGroup = document.getElementById('specificPageGroup');
+        if (this.value === 'specific') {
+            specificPageGroup.style.display = 'block';
+        } else {
+            specificPageGroup.style.display = 'none';
+        }
+    });
+});
+
 document.querySelectorAll('input[name="loadingMode"]').forEach(radio => {
     radio.addEventListener('change', function() {
         const manualWaitGroup = document.getElementById('manualWaitGroup');
@@ -90,6 +101,8 @@ document.getElementById("scrape").addEventListener("click", async () => {
     let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
     // Get user settings
+    const startPageMode = document.querySelector('input[name="startPageMode"]:checked').value;
+    const startPageNumber = document.getElementById('startPageNumber').value;
     const loadingMode = document.querySelector('input[name="loadingMode"]:checked').value;
     const waitTime = document.getElementById('waitTime').value;
     const buttonDelay = document.getElementById('buttonDelay').value;
@@ -101,15 +114,17 @@ document.getElementById("scrape").addEventListener("click", async () => {
     // Execute content script with settings
     chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        func: (loadingMode, waitTime, buttonDelay) => {
+        func: (startPageMode, startPageNumber, loadingMode, waitTime, buttonDelay) => {
             // Store settings in window for content script to access
             window.SCRAPER_SETTINGS = {
+                startPageMode: startPageMode,
+                startPageNumber: parseInt(startPageNumber),
                 loadingMode: loadingMode,
                 waitTime: parseInt(waitTime),
                 buttonDelay: parseInt(buttonDelay)
             };
         },
-        args: [loadingMode, waitTime, buttonDelay]
+        args: [startPageMode, startPageNumber, loadingMode, waitTime, buttonDelay]
     }, () => {
         // Content script is already running from manifest.json, just send the message
         chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPING" });
