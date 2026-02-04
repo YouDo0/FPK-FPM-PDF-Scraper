@@ -115,11 +115,8 @@ async function startDownloading() {
                 const button = downloadButtons[i];
                 sendStatus(`Downloading file ${totalDownloaded + i + 1} from page ${page}...`);
 
-                // Simulate human-like click interaction
-                button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
-                await new Promise(resolve => setTimeout(resolve, 50 + Math.random() * 50));
-                button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
-                button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+                // Use native click method for better compatibility with Angular/React
+                button.click();
 
                 // Remove button from DOM to prevent re-clicking on next page
                 button.remove();
@@ -149,11 +146,8 @@ async function startDownloading() {
                 return;
             }
 
-            // Simulate human-like click for next button
-            nextBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
-            await new Promise(resolve => setTimeout(resolve, 50 + Math.random() * 50));
-            nextBtn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
-            nextBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+            // Use native click method for next button
+            nextBtn.click();
             page += 1;
         }
 

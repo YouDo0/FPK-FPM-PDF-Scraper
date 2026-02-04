@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Coretax PDF Downloader FPK/FPM",
     "version": "1.3",
-    "description": "Download FPK/FPM PDF files from Coretax",
+    "description": "Download FPK/FPM PDF files from Coretax (Develop Version), Last Updated: 04/02/2026",
     "permissions": ["scripting", "activeTab", "downloads", "storage"],
     "action": {
         "default_popup": "popup.html"

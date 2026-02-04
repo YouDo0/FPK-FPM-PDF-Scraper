@@ -111,14 +111,8 @@ document.getElementById("scrape").addEventListener("click", async () => {
         },
         args: [loadingMode, waitTime, buttonDelay]
     }, () => {
-        // Then load the content script
-        chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            files: ["content.js"]
-        }, () => {
-            // Send start message after content script is loaded
-            chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPING" });
-        });
+        // Content script is already running from manifest.json, just send the message
+        chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPING" });
     });
 });
 
