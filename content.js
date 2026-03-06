@@ -1,11 +1,23 @@
-// Listen for start scraping message
+// Listen for messages from background script
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "START_SCRAPING") {
         startDownloading();
         sendResponse({ status: "Download started" });
     } else if (message.type === "CANCEL_SCRAPING") {
         window.CANCELLED = true;
+        // Notify background to cancel tracking
+        chrome.runtime.sendMessage({ type: "RESET_DOWNLOADS" });
         sendResponse({ status: "Cancellation received" });
+    } else if (message.type === "ALL_DOWNLOADS_COMPLETE") {
+        // Resolve the downloads wait promise
+        if (window.DOWNLOADS_RESOLVE) {
+            window.DOWNLOADS_RESOLVE(message.completed);
+        }
+    } else if (message.type === "DOWNLOAD_COMPLETE") {
+        // Individual download progress update
+        console.log(`Download ${message.completed}/${message.expected} complete: ${message.filename}`);
+    } else if (message.type === "DOWNLOAD_FAILED") {
+        console.warn(`Download failed: ${message.error}`);
     }
     return true;
 });
@@ -37,6 +49,26 @@ async function startDownloading() {
 
     function findPrevButton() {
         return document.querySelector("button.p-paginator-prev");
+    }
+
+    // Get table row count - this determines how many files we expect to download
+    function getTableRowCount() {
+        // Try to find table rows in various PrimeNG table selectors
+        const tableSelectors = [
+            "table.p-datatable-table tbody tr",
+            ".p-datatable-tbody tr",
+            "tbody tr.ng-star-inserted"
+        ];
+
+        for (const selector of tableSelectors) {
+            const rows = document.querySelectorAll(selector);
+            if (rows.length > 0) {
+                console.log(`Found ${rows.length} table rows using selector: ${selector}`);
+                return rows.length;
+            }
+        }
+
+        return 0;
     }
 
     // Get current page number from paginator
@@ -134,25 +166,28 @@ async function startDownloading() {
         });
     }
 
-    async function waitForSpinnerToAppear(timeout = 5000) {
-        const startTime = Date.now();
+    // Wait for all downloads to complete - NO TIMEOUT, waits for exact count
+    async function waitForDownloadsToComplete(expectedCount) {
+        sendStatus(`Waiting for ${expectedCount} download(s) to complete (no timeout)...`);
 
         return new Promise((resolve) => {
-            const interval = setInterval(() => {
-                const loading = document.querySelector("div.p-datatable-loading-overlay");
-                const isLoading = loading && loading.offsetParent !== null;
+            // Store resolve function to be called by message listener
+            window.DOWNLOADS_RESOLVE = (count) => {
+                sendStatus(`All ${count}/${expectedCount} download(s) completed!`);
+                resolve(count);
+            };
 
-                if (isLoading) {
-                    clearInterval(interval);
-                    resolve(true);
-                }
+            // Tell background script to track downloads
+            chrome.runtime.sendMessage({
+                type: "EXPECT_DOWNLOADS",
+                count: expectedCount
+            });
 
-                if (Date.now() - startTime > timeout) {
-                    clearInterval(interval);
-                    console.warn("⚠️ Timeout: spinner tidak muncul, lanjut saja.");
-                    resolve(false); // Spinner didn't appear, proceed anyway
-                }
-            }, 50);
+            // Then tell it to wait
+            chrome.runtime.sendMessage({
+                type: "WAIT_FOR_DOWNLOADS",
+                timeout: undefined // No timeout - wait until all downloads complete
+            });
         });
     }
 
@@ -186,6 +221,7 @@ async function startDownloading() {
             // Check for cancellation
             if (window.CANCELLED) {
                 sendStatus("Download cancelled");
+                chrome.runtime.sendMessage({ type: "RESET_DOWNLOADS" });
                 chrome.runtime.sendMessage({
                     type: "SCRAPER_COMPLETE",
                     cancelled: true
@@ -205,6 +241,7 @@ async function startDownloading() {
             // Check for cancellation after page load
             if (window.CANCELLED) {
                 sendStatus("Download cancelled");
+                chrome.runtime.sendMessage({ type: "RESET_DOWNLOADS" });
                 chrome.runtime.sendMessage({
                     type: "SCRAPER_COMPLETE",
                     cancelled: true
@@ -212,8 +249,11 @@ async function startDownloading() {
                 return;
             }
 
+            // Get table row count to know how many downloads to expect
+            const rowCount = getTableRowCount();
+
             // Find all download buttons with specific classes
-            const downloadButtons = document.querySelectorAll(".p-element.p-ripple.mr-1.p-button-danger.m-1.p-button.p-button-icon-only.ng-star-inserted");
+            const downloadButtons = document.querySelectorAll(".p-element.p-ripple.p-button-danger.p-button.p-button-icon-only.ng-star-inserted");
 
             if (downloadButtons.length === 0) {
                 sendStatus(`No download buttons found on page ${page}`);
@@ -221,20 +261,15 @@ async function startDownloading() {
                 sendStatus(`Found ${downloadButtons.length} download button(s) on page ${page}...`);
             }
 
-            // Batch click approach: Click first button to trigger spinner, then click all others rapidly
-            if (downloadButtons.length > 0) {
-                // Click first button to trigger loading spinner
-                downloadButtons[0].click();
-                downloadButtons[0].remove();
-                sendStatus(`Downloading file ${totalDownloaded + 1} from page ${page}...`);
+            // NEW: Direct click all buttons - no spinner waiting
+            if (downloadButtons.length > 0) {   
+                sendStatus(`Clicking all ${downloadButtons.length} download button(s)...`);
 
-                // Wait for loading spinner to appear
-                await waitForSpinnerToAppear(5000);
-
-                // Quickly click all remaining buttons while spinner is active
-                for (let i = 1; i < downloadButtons.length; i++) {
+                // Click all buttons directly without waiting for spinner
+                for (let i = 0; i < downloadButtons.length; i++) {
                     if (window.CANCELLED) {
                         sendStatus("Download cancelled");
+                        chrome.runtime.sendMessage({ type: "RESET_DOWNLOADS" });
                         chrome.runtime.sendMessage({
                             type: "SCRAPER_COMPLETE",
                             cancelled: true
@@ -243,18 +278,23 @@ async function startDownloading() {
                     }
 
                     const button = downloadButtons[i];
-                    sendStatus(`Downloading file ${totalDownloaded + i + 1} from page ${page}...`);
+                    sendStatus(`Clicking download button ${i + 1}/${downloadButtons.length}...`);
 
-                    // Click immediately without delay
+                    // Click immediately
                     button.click();
                     button.remove();
 
-                    // Very small delay just to prevent overwhelming (50ms)
-                    await new Promise(resolve => setTimeout(resolve, 50));
+                    // Small delay to prevent overwhelming (100ms)
+                    await new Promise(resolve => setTimeout(resolve, 100));
                 }
 
-                // Wait for spinner to finish after all buttons clicked
-                await waitForPageLoad(30000);
+                // Use table row count as expected download count
+                const expectedDownloads = rowCount > 0 ? rowCount : downloadButtons.length;
+                sendStatus(`Expecting ${expectedDownloads} file(s) based on table row count...`);
+
+                // Wait for all downloads to complete (no timeout - waits for exact count)
+                const completedCount = await waitForDownloadsToComplete(expectedDownloads);
+                sendStatus(`Verified ${completedCount}/${expectedDownloads} file(s) downloaded successfully.`);
             }
 
             totalDownloaded += downloadButtons.length;
@@ -271,6 +311,7 @@ async function startDownloading() {
             // Check for cancellation before clicking next
             if (window.CANCELLED) {
                 sendStatus("Download cancelled");
+                chrome.runtime.sendMessage({ type: "RESET_DOWNLOADS" });
                 chrome.runtime.sendMessage({
                     type: "SCRAPER_COMPLETE",
                     cancelled: true
